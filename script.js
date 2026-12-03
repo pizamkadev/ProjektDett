@@ -1,54 +1,63 @@
-$(document).ready(function() {
+$(document).ready(function () {
     const params = new URLSearchParams(window.location.search);
 
-    let iloscMiejsc = 28;
-    let rzedy = ['A', 'B', 'C', 'D'];
-    let miejscaWRzedzie = 28;
-    let zajeteMiejsca = ['A-1', 'A-2', 'B-3', 'C-5', 'D-7'];
+    const rzedy = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const miejscaWRzedzie = 10;
+    const MAX_MIEJSC = 6;
+
+    const seanse = {
+        'seans-1': { nazwa: '12:00', sala: 'Sala 1' },
+        'seans-2': { nazwa: '16:00', sala: 'Sala 2' },
+        'seans-3': { nazwa: '20:00', sala: 'Sala 3' }
+    };
+
+    let aktualnySeans = $('#wyborSeansu').val() || 'seans-1';
+    let zajeteMiejsca = [];
     let wybraneMiejsca = [];
 
     let film = params.get('film');
-    let seans = params.get('seans');
+    let seansUrl = params.get('seans');
     let sekcjaFilmow = $('#sekcja-filmow');
     let sekcjaMiejsc = $('#sekcja-miejsc');
     let wybarnyFilm = $('#wybranyFilm');
     let wybarnySeans = $('#wybranaGodzina');
     let poleWybranychMiejsc = $('#wybraneMiejsca');
     let liczbaWybranychMiejsc = $('#liczba');
-    let sumaMiejsc = 0;
-    
-    if(film && seans) {
-        sekcjaFilmow.addClass('d-none');
-        sekcjaMiejsc.removeClass('d-none');
 
-        $('.card a').each(function() {
-            let link = $(this).attr('href');
-            let linkParams = new URLSearchParams(link);
-
-            let filmWLinku = linkParams.get('film');
-            let seansWLinku = linkParams.get('seans');
-            
-            if (filmWLinku == film && seansWLinku == seans) {
-                let godzina = $(this).text();
-                let tytul = $(this).closest('.card').find('.card-title').text();
-
-                wybarnyFilm.text(tytul);
-                wybarnySeans.text(godzina);
+    function generujLosoweZajete() {
+        const losowe = [];
+        for (let r = 0; r < rzedy.length; r++) {
+            for (let m = 1; m <= miejscaWRzedzie; m++) {
+                if (Math.random() < 0.2) {
+                    losowe.push(rzedy[r] + m);
+                }
             }
-        });
+        }
+        return losowe;
+    }
 
-        for (var r = 0; r < rzedy.length; r++) {
-            var literaRzedu = rzedy[r];
-            var wierszHtml = '<div class="d-flex align-items-center justify-content-center gap-1">';
-            
+    function wczytajZajeteDlaSeansu(idSeansu) {
+        zajeteMiejsca = generujLosoweZajete();
+    }
+
+    function aktualizujPodsumowaniePodstawowe() {
+        poleWybranychMiejsc.text(wybraneMiejsca.length ? wybraneMiejsca.join(', ') : 'brak');
+        liczbaWybranychMiejsc.text(wybraneMiejsca.length);
+    }
+
+    function rysujSale() {
+        $('#sala').empty();
+        $('#sala').css('max-width', '520px');
+        $('#nazwaSali').text(seanse[aktualnySeans].sala);
+
+        for (let r = 0; r < rzedy.length; r++) {
+            const literaRzedu = rzedy[r];
+            let wierszHtml = '<div class="d-flex align-items-center justify-content-center gap-1 w-100">';
+
             wierszHtml += '<span class="fw-bold me-2" style="width: 20px;">' + literaRzedu + '</span>';
 
-            for (var m = 1; m <= miejscaWRzedzie; m++) {
-                var idMiejsca = literaRzedu + '-' + m;
-
-                if (m == 15) {
-                    wierszHtml += '<div style="width: 20px;"></div>';
-                }
+            for (let m = 1; m <= miejscaWRzedzie; m++) {
+                const idMiejsca = literaRzedu + m;
 
                 if (zajeteMiejsca.includes(idMiejsca)) {
                     wierszHtml += '<div class="miejsce zajete bg-danger opacity-50 text-white d-flex align-items-center justify-content-center rounded-1" data-miejsce="' + idMiejsca + '">' + m + '</div>';
@@ -63,31 +72,59 @@ $(document).ready(function() {
             $('#sala').append(wierszHtml);
         }
 
-        $(".miejsce").click(function() {
-            if ($(this).hasClass("zajete") || $(this).hasClass("wybrane")) {
+        $('.miejsce').off('click').on('click', function () {
+            if ($(this).hasClass('zajete')) {$('#komunikat').html('<div class="alert alert-danger py-2">To miejsce jest już zajęte.</div>');
                 return;
             }
-            $(this).addClass("bg-warning text-dark").removeClass("bg-success text-white").addClass("wybrane");
-            wybraneMiejsca.push($(this).data("miejsce"));
-            
-            for (var i = 0; i < zajeteMiejsca.length; i++) {
-                poleWybranychMiejsc.text(wybraneMiejsca.join(", "));
+
+            const kod = $(this).data('miejsce');
+
+            if ($(this).hasClass('wybrane')) {$(this)
+                    .removeClass('wybrane bg-warning text-dark')
+                    .addClass('wolne bg-success text-white');
+                wybraneMiejsca = wybraneMiejsca.filter(item => item !== kod);
+                $('#komunikat').empty();
+            } else {
+                if (wybraneMiejsca.length >= MAX_MIEJSC) {
+                    $('#komunikat').html('<div class="alert alert-warning py-2">Możesz wybrać maksymalnie ' + MAX_MIEJSC + ' miejsc naraz!</div>');
+                    return;
+                }
+                $(this)
+                    .removeClass('wolne bg-success text-white')
+                    .addClass('wybrane bg-warning text-dark');
+                wybraneMiejsca.push(kod);
+                $('#komunikat').empty();
             }
-            sumaMiejsc++;
-            liczbaWybranychMiejsc.text(sumaMiejsc);
+
+            aktualizujPodsumowaniePodstawowe();
+        });
+    }
+
+    $('#wyborSeansu').on('change', function () {
+        aktualnySeans = $(this).val();
+        wybraneMiejsca = [];
+        $('#komunikat').empty();
+        wczytajZajeteDlaSeansu(aktualnySeans);
+        rysujSale();
+        aktualizujPodsumowaniePodstawowe();
+    });
+
+    if (film && seansUrl) {
+        sekcjaFilmow.addClass('d-none');
+        sekcjaMiejsc.removeClass('d-none');
+
+        $('.card a').each(function () {
+            let link = $(this).attr('href');
+            let linkParams = new URLSearchParams(link);
+
+            if (linkParams.get('film') == film && linkParams.get('seans') == seansUrl) {
+                wybarnyFilm.text($(this).closest('.card').find('.card-title').text());
+                wybarnySeans.text($(this).text());
+            }
         });
 
-        $(".miejsce").dblclick(function() {
-            if ($(this).hasClass("wybrane")) {
-                $(this).addClass("bg-success text-white").removeClass("bg-warning text-white").removeClass("wybrane").addClass("wolne");   
-                wybraneMiejsca.splice(wybraneMiejsca.indexOf($(this).data("miejsce")), 1);
-            }
-
-            for (var i = 0; i < zajeteMiejsca.length; i++) {
-                poleWybranychMiejsc.text(wybraneMiejsca.join(", "));
-            }
-            sumaMiejsc--;
-            liczbaWybranychMiejsc.text(sumaMiejsc);
-        });
+        wczytajZajeteDlaSeansu(aktualnySeans);
+        rysujSale();
+        aktualizujPodsumowaniePodstawowe();
     }
 });
