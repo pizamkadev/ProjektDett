@@ -63,6 +63,31 @@ $(document).ready(function() {
             $('#sala').append(wierszHtml);
         }
 
-       
+        $(".miejsce").click(function() {
+            if ($(this).hasClass("zajete") || $(this).hasClass("wybrane")) {
+                return;
+            }
+            $(this).addClass("bg-warning text-dark").removeClass("bg-success text-white").addClass("wybrane");
+            wybraneMiejsca.push($(this).data("miejsce"));
+            
+            for (var i = 0; i < zajeteMiejsca.length; i++) {
+                poleWybranychMiejsc.text(wybraneMiejsca.join(", "));
+            }
+            sumaMiejsc++;
+            liczbaWybranychMiejsc.text(sumaMiejsc);
+        });
+
+        $(".miejsce").dblclick(function() {
+            if ($(this).hasClass("wybrane")) {
+                $(this).addClass("bg-success text-white").removeClass("bg-warning text-white").removeClass("wybrane").addClass("wolne");   
+                wybraneMiejsca.splice(wybraneMiejsca.indexOf($(this).data("miejsce")), 1);
+            }
+
+            for (var i = 0; i < zajeteMiejsca.length; i++) {
+                poleWybranychMiejsc.text(wybraneMiejsca.join(", "));
+            }
+            sumaMiejsc--;
+            liczbaWybranychMiejsc.text(sumaMiejsc);
+        });
     }
 });
