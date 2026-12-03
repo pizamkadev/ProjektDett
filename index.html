@@ -6,6 +6,24 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-B/GM4XqrwHnWXNOWMbloTmrYXZg10cakYGmpfsR/bbzQ6JAJI4ihuyADKLnBgrCe" crossorigin="anonymous">
     <title>KINO</title>
+
+    <style>
+        .miejsce {
+            width: 38px;
+            height: 38px;
+            cursor: pointer;
+        }
+
+        .ekran-luk {
+            width: 100%;
+            height: 30px;
+            border: none;
+            border-top: 5px solid #6c757d;
+            border-radius: 50% / 30px 30px 0 0;
+            opacity: 1;
+        }
+
+    </style>
 </head>
 <body class="bg-dark text-white">
 
@@ -138,19 +156,21 @@
 
             <h4>Wybierz miejsca</h4>
 
-            <div class="bg-light text-dark rounded p-2 my-4 mx-auto col-10">
+            <div class="bg-light text-dark rounded d-flex-column justify-content-center align-items-center p-2 my-4 mx-auto col-10">
                 EKRAN
+                <hr class="ekran-luk">
             </div>
 
-            <div class="container">
-                <div id="miejsca" class="row justify-content-center g-2">
+            <div class="container d-flex justify-content-center">
+                <div id="sala" class="d-flex flex-wrap justify-content-center gap-2 mt-3" style="max-width: 320px;">
                 </div>
             </div>
 
-            <div class="d-flex justify-content-center gap-4 mt-4 flex-wrap">
+            <div class="d-flex justify-content-center gap-4 my-4 flex-wrap">
                 <span>🟩 Wolne</span>
                 <span>🟥 Zajęte</span>
                 <span>🟨 Wybrane</span>
+                <span>Kliknij podwójnie, aby anulować wybór</span>
             </div>
 
         </div>
