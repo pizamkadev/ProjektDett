@@ -127,7 +127,7 @@ $(document).ready(function () {
         rysujSale();
         aktualizujPodsumowaniePodstawowe();
     }
-    
+
     let typyBiletow = {};
 
     function cenaBazowaMiejsca(kodMiejsca) {
@@ -188,4 +188,113 @@ $(document).ready(function () {
             aktualizujPodsumowanie();
         });
     }
+
+    function kluczZajetych(idSeansu) {
+        return 'kinomax_zajete_' + idSeansu;
+    }
+
+    function kluczRezerwacji(idSeansu) {
+        return 'kinomax_rezerwacje_' + idSeansu;
+    }
+
+    function wczytajZajeteDlaSeansu(idSeansu) {
+        const zapisane = localStorage.getItem(kluczZajetych(idSeansu));
+        if (zapisane !== null) {
+            zajeteMiejsca = JSON.parse(zapisane);
+        } else {
+            zajeteMiejsca = generujLosoweZajete();
+            localStorage.setItem(kluczZajetych(idSeansu), JSON.stringify(zajeteMiejsca));
+        }
+    }
+
+    function walidujFormularz() {
+        const imie = $('#imie').val().trim();
+        const nazwisko = $('#nazwisko').val().trim();
+        const email = $('#email').val().trim();
+        const telefon = $('#telefon').val().trim();
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const telefonRegex = /^\d{9}$/;
+
+        if (imie.length < 2) {
+            return 'Podaj poprawne imię (min. 2 znaki).';
+        }
+        if (nazwisko.length < 2) {
+            return 'Podaj poprawne nazwisko (min. 2 znaki).';
+        }
+        if (!emailRegex.test(email)) {
+            return 'Podaj poprawny adres e-mail.';
+        }
+        if (!telefonRegex.test(telefon)) {
+            return 'Numer telefonu musi składać się dokładnie z 9 cyfr.';
+        }
+        if (wybraneMiejsca.length === 0) {
+            return 'Wybierz przynajmniej jedno wolne miejsce.';
+        }
+        return null;
+    }
+
+    $('#formularzRezerwacji').on('submit', function (e) {
+        e.preventDefault();
+        $('#komunikat').empty();
+
+        const blad = walidujFormularz();
+        if (blad) {
+            $('#komunikat').html('<div class="alert alert-danger py-2">' + blad + '</div>');
+            return;
+        }
+
+        const imie = $('#imie').val().trim();
+        const nazwisko = $('#nazwisko').val().trim();
+        const email = $('#email').val().trim();
+        const telefon = $('#telefon').val().trim();
+
+        let suma = 0;
+        const pozycje = wybraneMiejsca.map(function (kod) {
+            const typ = typyBiletow[kod] || 'normalny';
+            const cena = obliczCeneBiletu(kod, typ);
+            suma += cena;
+            return { miejsce: kod, typ: typ, cena: cena };
+        });
+
+        wybraneMiejsca.forEach(function (kod) {
+            if (!zajeteMiejsca.includes(kod)) {
+                zajeteMiejsca.push(kod);
+            }
+        });
+        localStorage.setItem(kluczZajetych(aktualnySeans), JSON.stringify(zajeteMiejsca));
+
+        const istniejaceRezerwacje = JSON.parse(localStorage.getItem(kluczRezerwacji(aktualnySeans)) || '[]');
+        const nowaRezerwacja = {
+            data: new Date().toLocaleString('pl-PL'),
+            film: wybarnyFilm.text(),
+            seans: aktualnySeans,
+            sala: seanse[aktualnySeans].sala,
+            klient: { imie, nazwisko, email, telefon },
+            miejsca: pozycje,
+            suma: suma
+        };
+        istniejaceRezerwacje.push(nowaRezerwacja);
+        localStorage.setItem(kluczRezerwacji(aktualnySeans), JSON.stringify(istniejaceRezerwacje));
+
+        const listaPotwierdzenia = pozycje
+            .map(p => `${p.miejsce} – ${p.typ} – ${formatKwota(p.cena)}`)
+            .join('<br>');
+
+        $('#potwierdzenie').html(`
+            <div class="alert alert-success text-dark">
+                <h5 class="alert-heading">Rezerwacja potwierdzona!</h5>
+                <p class="mb-1"><strong>Klient:</strong> ${imie} ${nazwisko} (${email}, tel. ${telefon})</p>
+                <p class="mb-1"><strong>Seans:</strong> ${aktualnySeans} (${seanse[aktualnySeans].sala})</p>
+                <p class="mb-1"><strong>Miejsca:</strong><br>${listaPotwierdzenia}</p>
+                <p class="mb-0"><strong>Razem zapłacono:</strong> ${formatKwota(suma)}</p>
+            </div>
+        `);
+
+        wybraneMiejsca = [];
+        typyBiletow = {};
+        rysujSale();
+        aktualizujPodsumowanie();
+        this.reset();
+    });
 });
