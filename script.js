@@ -127,4 +127,65 @@ $(document).ready(function () {
         rysujSale();
         aktualizujPodsumowaniePodstawowe();
     }
+    
+    let typyBiletow = {};
+
+    function cenaBazowaMiejsca(kodMiejsca) {
+        const rzad = kodMiejsca.charAt(0);
+        return (rzad === 'G' || rzad === 'H') ? 35 : 25;
+    }
+
+    function obliczCeneBiletu(kodMiejsca, typ) {
+        const bazowa = cenaBazowaMiejsca(kodMiejsca);
+        return typ === 'ulgowy' ? bazowa * 0.7 : bazowa;
+    }
+
+    function formatKwota(kwota) {
+        return kwota.toFixed(2).replace('.', ',') + ' zł';
+    }
+
+    function aktualizujPodsumowanie() {
+        poleWybranychMiejsc.text(wybraneMiejsca.length ? wybraneMiejsca.join(', ') : 'brak');
+        liczbaWybranychMiejsc.text(wybraneMiejsca.length);
+
+        const $listaBiletow = $('#listaBiletow');
+        const $szczegoly = $('#szczegolyCeny');
+        $listaBiletow.empty();
+        $szczegoly.empty();
+
+        let suma = 0;
+
+        wybraneMiejsca.forEach(function (kod) {
+            if (!typyBiletow[kod]) {
+                typyBiletow[kod] = 'normalny';
+            }
+
+            const typ = typyBiletow[kod];
+            const cena = obliczCeneBiletu(kod, typ);
+            suma += cena;
+
+            const selectHtml = `
+                <div class="d-flex align-items-center justify-content-between bg-dark p-2 rounded mb-2">
+                    <span>Miejsce <strong>${kod}</strong> (${cenaBazowaMiejsca(kod)} zł baz.)</span>
+                    <select class="form-select form-select-sm w-auto typ-biletu-select" data-miejsce="${kod}">
+                        <option value="normalny" ${typ === 'normalny' ? 'selected' : ''}>normalny</option>
+                        <option value="ulgowy" ${typ === 'ulgowy' ? 'selected' : ''}>ulgowy (-30%)</option>
+                    </select>
+                </div>
+            `;
+            $listaBiletow.append(selectHtml);
+
+            $szczegoly.append(
+                `<li class="list-group-item">${kod} – ${typ} – ${formatKwota(cena)}</li>`
+            );
+        });
+
+        $('#cena').text(suma.toFixed(2).replace('.', ','));
+
+        $('.typ-biletu-select').off('change').on('change', function () {
+            const kod = $(this).data('miejsce');
+            typyBiletow[kod] = $(this).val();
+            aktualizujPodsumowanie();
+        });
+    }
 });
