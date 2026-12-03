@@ -179,7 +179,6 @@
                 <span>🟩 Wolne</span>
                 <span>🟥 Zajęte</span>
                 <span>🟨 Wybrane</span>
-                <span>Kliknij podwójnie, aby anulować wybór</span>
             </div>
 
         </div>
@@ -197,9 +196,6 @@
                     Do zapłaty: <span id="cena">0</span> zł
                 </h4>
 
-                <button class="btn btn-warning w-100 mt-3" onclick="rezerwuj()">
-                    Zarezerwuj miejsca
-                </button>
                 <div id="listaBiletow" class="mb-3"></div>
                 <ul id="szczegolyCeny" class="list-group list-group-flush rounded mb-3 text-dark"></ul>
 
@@ -220,7 +216,7 @@
                         <label for="telefon" class="form-label">Telefon (9 cyfr)</label>
                         <input type="text" id="telefon" class="form-control" maxlength="9" placeholder="np. 123456789" required>
                     </div>
-                    <button type="submit" class="btn btn-warning w-100">
+                    <button type="submit" class="btn btn-warning w-100" onclick="rezerwuj()">
                         Potwierdź rezerwację
                     </button>
                 </form>
